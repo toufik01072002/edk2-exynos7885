@@ -38,7 +38,20 @@ jobs:
       - name: Create standalone EFI application
         working-directory: grub-src
         run: |
-          mkdir -p ../output
+          mkdir -p ../grub ../output
+          cat > ../grub/grub.cfg <<'GRUBCFG'
+          set timeout=8
+          set default=0
+          if search --no-floppy --file --set=uefi_root /media/0/UEFI/grub.cfg; then
+            configfile ($uefi_root)/media/0/UEFI/grub.cfg
+          else
+            menuentry "GRUB ARM64 - configuration externe introuvable" {
+              echo "Place grub.cfg dans /media/0/UEFI/"
+              echo "Retourne dans EDK2 pour verifier le chemin du volume."
+              sleep 8
+            }
+          fi
+          GRUBCFG
           ./grub-mkstandalone -O arm64-efi -d grub-core -o ../output/grubaa64.efi --modules="boot linux normal configfile search search_fs_file ext2 fat part_gpt part_msdos chain" "boot/grub/grub.cfg=../grub/grub.cfg"
 
       - name: Verify EFI image
