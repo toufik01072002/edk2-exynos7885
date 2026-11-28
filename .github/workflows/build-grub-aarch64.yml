@@ -18,7 +18,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential gcc-aarch64-linux-gnu bison flex gettext autopoint autoconf automake pkg-config python3 python3-setuptools libfreetype-dev libdevmapper-dev liblzma-dev libzstd-dev xorriso
+          sudo apt-get install -y build-essential gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu bison flex gettext autopoint autoconf automake pkg-config python3 python3-setuptools libfreetype-dev libdevmapper-dev liblzma-dev libzstd-dev xorriso
 
       - name: Download GRUB 2.12 source archive
         run: |
@@ -28,10 +28,10 @@ jobs:
       - name: Configure GRUB for ARM64 UEFI
         working-directory: grub-2.12
         run: |
-          ./configure --target=aarch64 --with-platform=efi --prefix=/usr --disable-werror TARGET_CC=aarch64-linux-gnu-gcc
+          ./configure --target=aarch64 --with-platform=efi --prefix=/usr --disable-werror TARGET_CC=aarch64-linux-gnu-gcc TARGET_OBJCOPY=aarch64-linux-gnu-objcopy TARGET_STRIP=aarch64-linux-gnu-strip TARGET_NM=aarch64-linux-gnu-nm TARGET_RANLIB=aarch64-linux-gnu-ranlib
 
       - name: Build GRUB
-        working-directory: grub-src
+        working-directory: grub-2.12
         run: |
           make -j"$(nproc)"
 
