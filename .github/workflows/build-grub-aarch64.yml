@@ -33,10 +33,12 @@ jobs:
       - name: Build GRUB
         working-directory: grub-2.12
         run: |
+          # GRUB 2.12 release tarball omits this dependency list.
+          printf 'depends bli part_gpt\n' > grub-core/extra_deps.lst
           make -j"$(nproc)"
 
       - name: Create standalone EFI application
-        working-directory: grub-src
+        working-directory: grub-2.12
         run: |
           mkdir -p ../grub ../output
           cat > ../grub/grub.cfg <<'GRUBCFG'
