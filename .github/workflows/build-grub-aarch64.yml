@@ -20,14 +20,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential gcc-aarch64-linux-gnu bison flex gettext autopoint autoconf automake pkg-config python3 python3-setuptools libfreetype-dev libdevmapper-dev liblzma-dev libzstd-dev xorriso
 
-      - name: Checkout GRUB 2.12
+      - name: Download GRUB 2.12 source archive
         run: |
-          git clone --depth 1 --branch grub-2.12 https://git.savannah.gnu.org/git/grub.git grub-src
+          curl --fail --location --retry 5 --retry-all-errors https://ftp.gnu.org/gnu/grub/grub-2.12.tar.xz -o grub-2.12.tar.xz
+          tar -xf grub-2.12.tar.xz
 
       - name: Configure GRUB for ARM64 UEFI
-        working-directory: grub-src
+        working-directory: grub-2.12
         run: |
-          ./bootstrap
           ./configure --target=aarch64 --with-platform=efi --prefix=/usr --disable-werror TARGET_CC=aarch64-linux-gnu-gcc
 
       - name: Build GRUB
