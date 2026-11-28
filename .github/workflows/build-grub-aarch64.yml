@@ -1,0 +1,56 @@
+name: Build GRUB ARM64 EFI
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/kexec-arm64-virtual-boot]
+    paths:
+      - ".github/workflows/build-grub-aarch64.yml"
+      - "grub/**"
+
+permissions:
+  contents: read
+
+jobs:
+  build-grub:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential gcc-aarch64-linux-gnu bison flex gettext autopoint autoconf automake pkg-config python3 python3-setuptools libfreetype-dev libdevmapper-dev liblzma-dev libzstd-dev xorriso
+
+      - name: Checkout GRUB 2.12
+        run: |
+          git clone --depth 1 --branch grub-2.12 https://git.savannah.gnu.org/git/grub.git grub-src
+
+      - name: Configure GRUB for ARM64 UEFI
+        working-directory: grub-src
+        run: |
+          ./bootstrap
+          ./configure --target=aarch64 --with-platform=efi --prefix=/usr --disable-werror TARGET_CC=aarch64-linux-gnu-gcc
+
+      - name: Build GRUB
+        working-directory: grub-src
+        run: |
+          make -j"$(nproc)"
+
+      - name: Create standalone EFI application
+        working-directory: grub-src
+        run: |
+          mkdir -p ../output
+          ./grub-mkstandalone -O arm64-efi -d grub-core -o ../output/grubaa64.efi --modules="boot linux normal configfile search search_fs_file ext2 fat part_gpt part_msdos chain" "boot/grub/grub.cfg=../grub/grub.cfg"
+
+      - name: Verify EFI image
+        run: |
+          test -s output/grubaa64.efi
+          file output/grubaa64.efi
+          aarch64-linux-gnu-objdump -f output/grubaa64.efi || true
+          sha256sum output/grubaa64.efi
+
+      - name: Upload GRUB EFI
+        uses: actions/upload-artifact@v4
+        with:
+          name: grub-aarch64-efi
+          if-no-files-found: error
+          path: output/grubaa64.efi
